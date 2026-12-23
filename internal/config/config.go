@@ -22,10 +22,7 @@ type Config struct {
 	Host string
 	Port string
 
-	// DBPath is where the SQLite database file lives. Traffic here is a few
-	// dozen onboardings per recruiting cycle — SQLite is deliberately chosen
-	// over standing up a second Postgres instance for this.
-	DBPath string
+	DatabaseURL string
 
 	// OnboardingServiceSecret authenticates calls in both directions between
 	// this service and landingpage-backend: checked on this service's own
@@ -96,7 +93,7 @@ func LoadConfig() *Config {
 	cfg := &Config{
 		Host:                     getEnv("HOST", ""),
 		Port:                     getEnv("PORT", "8000"),
-		DBPath:                   getEnv("DB_PATH", "./onboarding.db"),
+		DatabaseURL:              getEnv("DATABASE_URL", ""),
 		OnboardingServiceSecret:  getEnv("ONBOARDING_SERVICE_SECRET", ""),
 		BackendURL:               strings.TrimSuffix(getEnv("BACKEND_URL", ""), "/"),
 		PortalBaseURL:            strings.TrimSuffix(getEnv("PORTAL_BASE_URL", ""), "/"),
@@ -116,8 +113,7 @@ func getEnv(key, defaultValue string) string {
 }
 
 // resolveGoogleServiceAccountJSON tries, in order: a mounted file path (the
-// same Dokploy-volume pattern already used for DB_PATH — the robust option,
-// since multi-line JSON in a bare env var is fragile across .env files and
+// robust option, since multi-line JSON in a bare env var is fragile across .env files and
 // some PaaS env-var UIs), then GOOGLE_ADMIN_SERVICE_ACCOUNT_JSON as base64
 // if it doesn't look like raw JSON, then the raw value as a literal
 // fallback.

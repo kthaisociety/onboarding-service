@@ -26,7 +26,7 @@ All from environment variables (see `.env.example` and `internal/config/config.g
 | Variable | |
 |---|---|
 | `HOST`, `PORT` | listen address; `PORT` defaults to 8000. Use `HOST=127.0.0.1` locally |
-| `DB_PATH` | SQLite file; `/data/onboarding.db` in the image |
+| `DATABASE_URL` | Postgres connection string; the service creates its tables at startup |
 | `ONBOARDING_SERVICE_SECRET` | shared with landingpage-backend, both directions |
 | `BACKEND_URL` | landingpage-backend's API base, no trailing slash |
 | `PORTAL_BASE_URL` | the frontend's onboarding pages, no trailing slash |
@@ -37,9 +37,11 @@ All from environment variables (see `.env.example` and `internal/config/config.g
 ## Development
 
 ```sh
+docker compose up -d
 cp .env.example .env    # fill in; HOST=127.0.0.1
 go run ./cmd/api
-go vet ./... && go test -race ./...
+export TEST_DATABASE_URL='postgres://onboarding:onboarding@127.0.0.1:5438/onboarding?sslmode=disable'
+go vet ./... && go test -race ./...    # without TEST_DATABASE_URL, the database tests are skipped
 ```
 
 ## Delivery

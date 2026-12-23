@@ -8,17 +8,15 @@ import (
 
 	"onboarding-service/internal/backendclient"
 	"onboarding-service/internal/config"
+	"onboarding-service/internal/database"
 	"onboarding-service/internal/googleworkspace"
 	"onboarding-service/internal/handlers"
 	"onboarding-service/internal/mattermost"
-	"onboarding-service/internal/models"
 	"onboarding-service/internal/offboarding"
 	"onboarding-service/internal/provisioning"
 
 	"github.com/gin-gonic/gin"
-	"github.com/glebarez/sqlite"
 	"github.com/joho/godotenv"
-	"gorm.io/gorm"
 )
 
 func main() {
@@ -45,12 +43,17 @@ func main() {
 	if cfg.MattermostBotToken == "" {
 		log.Fatal("MATTERMOST_BOT_TOKEN must be set")
 	}
+	if cfg.DatabaseURL == "" {
+		log.Fatal("DATABASE_URL must be set")
+	}
 
-	db, err := gorm.Open(sqlite.Open(cfg.DBPath), &gorm.Config{})
+	dbCtx, cancelDB := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelDB()
+	db, err := database.Open(dbCtx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("failed to open database: %v", err)
 	}
-	if err := db.AutoMigrate(&models.OnboardingRecord{}, &models.OnboardingToken{}, &models.OnboardingEmailSettings{}); err != nil {
+	if err := database.Migrate(db); err != nil {
 		log.Fatalf("failed to migrate database: %v", err)
 	}
 
