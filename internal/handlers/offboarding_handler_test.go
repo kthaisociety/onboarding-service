@@ -10,26 +10,14 @@ import (
 
 	"onboarding-service/internal/backendclient"
 	"onboarding-service/internal/config"
+	"onboarding-service/internal/database/databasetest"
 	"onboarding-service/internal/mattermost"
 	"onboarding-service/internal/models"
 	"onboarding-service/internal/offboarding"
 
 	"github.com/gin-gonic/gin"
-	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
 )
-
-// newTestOffboardingDB is a fresh in-memory SQLite database per test — same
-// convention as onboarding_flow_test.go's newTestServer, so this doesn't
-// need a real Postgres instance.
-func newTestOffboardingDB(t *testing.T) *gorm.DB {
-	t.Helper()
-	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&models.OnboardingRecord{}))
-	return db
-}
 
 // noopDeprovisioner always succeeds — this test suite only needs to prove
 // the HTTP layer (secret gating, email validation, status codes), not
@@ -67,7 +55,7 @@ func TestOffboardingHandler(t *testing.T) {
 	mm := mattermost.New(cfg)
 	backend := backendclient.New(cfg)
 	svc := offboarding.NewService(noopDeprovisioner{}, mm, backend)
-	db := newTestOffboardingDB(t)
+	db := databasetest.Open(t)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -191,7 +179,7 @@ func TestDeleteMarksRecordOffboardedEvenWhenLumaRouteNotDeployed(t *testing.T) {
 	mm := mattermost.New(cfg)
 	backend := backendclient.New(cfg)
 	svc := offboarding.NewService(noopDeprovisioner{}, mm, backend)
-	db := newTestOffboardingDB(t)
+	db := databasetest.Open(t)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()

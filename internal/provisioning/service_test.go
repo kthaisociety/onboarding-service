@@ -11,12 +11,12 @@ import (
 
 	"onboarding-service/internal/backendclient"
 	"onboarding-service/internal/config"
+	"onboarding-service/internal/database/databasetest"
 	"onboarding-service/internal/emailcontent"
 	"onboarding-service/internal/googleworkspace"
 	"onboarding-service/internal/mattermost"
 	"onboarding-service/internal/models"
 
-	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
@@ -127,16 +127,7 @@ func newTestHarness(t *testing.T) *testHarness {
 		MattermostBotToken:      "test-bot-token",
 	}
 
-	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	require.NoError(t, err)
-	// ":memory:" gives every pooled connection its own separate database —
-	// pinned to one connection so every query (including sendFinalEmails'
-	// own settings lookup) sees the same AutoMigrate. See the same fix in
-	// internal/handlers/onboarding_flow_test.go for the full explanation.
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, db.AutoMigrate(&models.OnboardingRecord{}, &models.OnboardingToken{}, &models.OnboardingEmailSettings{}))
+	db := databasetest.Open(t)
 
 	backend := backendclient.New(cfg)
 	mm := mattermost.New(cfg)

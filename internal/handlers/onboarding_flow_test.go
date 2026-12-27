@@ -12,6 +12,7 @@ import (
 
 	"onboarding-service/internal/backendclient"
 	"onboarding-service/internal/config"
+	"onboarding-service/internal/database/databasetest"
 	"onboarding-service/internal/emailcontent"
 	"onboarding-service/internal/googleworkspace"
 	"onboarding-service/internal/mattermost"
@@ -19,9 +20,7 @@ import (
 	"onboarding-service/internal/provisioning"
 
 	"github.com/gin-gonic/gin"
-	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
 )
 
 // fakeGoogle is a minimal in-memory googleworkspace.Provisioner for the
@@ -168,17 +167,7 @@ func newTestServer(t *testing.T) (*gin.Engine, *config.Config, *fakeBackend) {
 		MattermostBotToken:      "test-bot-token",
 	}
 
-	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	require.NoError(t, err)
-	// ":memory:" gives every pooled connection its own separate database —
-	// without pinning to one connection, a background goroutine (the
-	// fire-and-forget email sends below) can land on a connection that
-	// never saw AutoMigrate and see "no such table". Real deployments use a
-	// file-backed DB, where this isn't a concern.
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, db.AutoMigrate(&models.OnboardingRecord{}, &models.OnboardingToken{}, &models.OnboardingEmailSettings{}))
+	db := databasetest.Open(t)
 
 	backend := backendclient.New(cfg)
 	mm := mattermost.New(cfg)

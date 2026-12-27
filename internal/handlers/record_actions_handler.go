@@ -67,7 +67,7 @@ func (h *RecordActionsHandler) findRecord(c *gin.Context) (*models.OnboardingRec
 // Retry re-runs the same idempotent Provision() call used on the happy
 // path against a record stuck in StateFailed (e.g. the Google account was
 // created but a later step failed) — so a stuck record never requires
-// direct SQLite access. See onboarding-service-plan.md's
+// direct database access. See onboarding-service-plan.md's
 // retry-provisioning section.
 func (h *RecordActionsHandler) Retry(c *gin.Context) {
 	record, ok := h.findRecord(c)

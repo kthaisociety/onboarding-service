@@ -1,0 +1,15 @@
+# Postgres for local development. Without 127.0.0.1 in ports, a machine with a public IP exposes it to the internet.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: onboarding
+      POSTGRES_USER: onboarding
+      POSTGRES_PASSWORD: onboarding
+    ports:
+      - "127.0.0.1:5438:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
